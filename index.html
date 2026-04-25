@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Dynamics CV Engine</title>
+    <style>
+        /* All your original CSS remains exactly the same */
+        :root { --std-grey: #e0e0e0; --blue: #1a73e8; --navy: #343d4b; --sidebar-bg: #e6e6e6; }
+        
+        body { 
+            font-family: 'Cambria', 'Georgia', serif; 
+            display: flex; 
+            flex-direction: row; 
+            margin: 0; 
+            background: #525659; 
+            min-height: 100vh; 
+            color: #333; 
+        }
+
+        #form-side { width: 440px; background: white; padding: 20px; overflow-y: auto; border-right: 3px solid var(--blue); flex-shrink: 0; height: 100vh; position: sticky; top: 0; }
+        .section-box { margin-bottom: 15px; padding: 15px; background: #f4f7f9; border-radius: 8px; border: 1px solid #ddd; }
+        h4 { margin: 0 0 10px 0; color: var(--blue); font-size: 0.9rem; text-transform: uppercase; border-bottom: 1px solid #d1d9e0; padding-bottom: 5px; font-family: sans-serif; }
+        
+        input, textarea, select { 
+            width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ccc; border-radius: 5px; 
+            box-sizing: border-box; font-family: 'Cambria', serif; font-size: 16px; 
+        }
+        
+        .add-btn { background: #34a853; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; margin-top: 10px; font-weight: bold; width: 100%; font-family: sans-serif; }
+        .item-group { border-left: 3px solid #cbd5e0; padding-left: 10px; margin-top: 10px; position: relative; }
+
+        #preview-side { flex-grow: 1; padding: 20px; display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; background: #525659; }
+        #cv-page { 
+            width: 210mm; 
+            min-height: 297mm; 
+            background: white; 
+            box-shadow: 0 0 30px rgba(0,0,0,0.5); 
+            flex-shrink: 0; 
+            margin: 20px auto;
+            box-sizing: border-box;
+        }
+
+        .tpl-standard { padding: 40px 50px; line-height: 1.5; }
+        .tpl-standard .header-flex { display: flex; gap: 30px; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 20px; margin-bottom: 20px; }
+        .tpl-standard .header-name { font-size: 32pt; font-weight: bold; text-transform: uppercase; margin: 0; }
+        .tpl-standard .contact-block { font-size: 11pt; color: #333; margin: 10px 0; line-height: 1.4; }
+        .tpl-standard .grey-bar { background: var(--std-grey); padding: 8px 15px; font-weight: bold; text-transform: uppercase; font-size: 13pt; margin: 20px 0 10px 0; width: 100%; box-sizing: border-box; }
+        .tpl-standard .entry-row { display: flex; justify-content: space-between; font-weight: bold; margin-top: 10px; font-size: 12pt; }
+        .tpl-standard .grid-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+        .prof-header { background: var(--navy); color: white; height: 180px; display: flex; flex-direction: column; justify-content: center; padding-left: 310px; }
+        .prof-header h1 { margin: 0; font-size: 36pt; font-weight: bold; text-transform: uppercase; }
+        .prof-body { display: flex; min-height: calc(297mm - 180px); }
+        .prof-sidebar { width: 280px; background: var(--sidebar-bg); padding: 25px 30px; flex-shrink: 0; position: relative; }
+        .prof-photo-wrap { position: absolute; top: -110px; left: 50%; transform: translateX(-50%); z-index: 5; }
+        .prof-photo-circle { width: 180px; height: 180px; border-radius: 50%; border: 6px solid white; object-fit: cover; background: #ccc; }
+        .prof-sidebar-title { font-weight: bold; text-transform: uppercase; border-bottom: 2px solid #333; margin-top: 35px; padding-bottom: 5px; font-size: 13pt; }
+        .prof-main { flex-grow: 1; padding: 40px; background: white; }
+        .prof-section-wrap { display: flex; margin-bottom: 30px; }
+        .prof-icon-circle { width: 30px; height: 30px; background: var(--navy); border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 14px; margin-right: 15px; flex-shrink: 0; }
+        .prof-entry { margin-bottom: 15px; width: 100%; }
+        .prof-entry-top { display: flex; justify-content: space-between; font-weight: bold; }
+
+        .tpl-letter { padding: 80px 90px; line-height: 1.6; font-size: 12pt; color: #000; }
+        .letter-header { text-align: right; margin-bottom: 40px; }
+        .letter-body { margin-bottom: 32px; white-space: pre-line; text-align: justify; }
+
+        @media print {
+            @page { margin: 0; size: A4; }
+            body { background: white; }
+            #form-side { display: none; }
+            #preview-side { padding: 0; display: block; width: 100%; }
+            #cv-page { box-shadow: none; width: 210mm; min-height: 297mm; margin: 0; padding: 0; transform: scale(1) !important; }
+        }
+
+        @media (max-width: 850px) {
+            body { flex-direction: column; overflow-y: auto; }
+            #form-side { 
+                width: 100%; 
+                height: auto; 
+                position: relative; 
+                border-right: none; 
+                border-bottom: 3px solid var(--blue);
+            }
+            #preview-side { 
+                padding: 10px; 
+                width: 100%;
+                overflow-x: hidden; 
+            }
+            #cv-page {
+                width: 210mm;
+                height: 296.5mm; 
+                background: white;
+                box-shadow: 0 0 30px rgba(0,0,0,0.5);
+                flex-shrink: 0;
+                margin: 20px auto;
+                box-sizing: border-box;
+                overflow: hidden; 
+            }
+        }
+
+        #out {
+            width: 100%;
+            box-sizing: border-box;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        .tpl-standard, .prof-body, .prof-header {
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            box-sizing: border-box;
+        }
+
+        .prof-header { 
+            width: 100%; 
+            box-sizing: border-box; 
+            padding-right: 20px; 
+        }
+
+        .tpl-standard .grey-bar { 
+            background: var(--std-grey); 
+            padding: 8px 15px; 
+            font-weight: bold; 
+            text-transform: uppercase; 
+            font-size: 13pt; 
+            margin: 20px 0 10px 0; 
+            width: auto; 
+            display: block;
+        }
+    </style>
+</head>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<body onload="update()">
+
+<div id="form-side">
+    <h2 style="color:var(--blue); margin-top:0; font-family: sans-serif;">Digital Dynamics</h2>
+    <div class="section-box" style="border: 2px solid var(--blue);">
+        <h4>Choose Document</h4>
+        <select id="tpl" onchange="update()">
+            <option value="standard">Standard CV</option>
+            <option value="professional">Professional CV</option>
+            <option value="letter">Cover Letter</option>
+        </select>
+    </div>
+
+    <div class="section-box">
+        <h4>1. Personal Identity</h4>
+        <input type="file" id="photo-input" accept="image/*" onchange="previewPhoto()" style="font-size: 12px;">
+        <input type="text" id="name" placeholder="Full Name" oninput="update()">
+        <input type="text" id="idnum" placeholder="ID Number / DOB" oninput="update()">
+        <input type="text" id="role" placeholder="Job Title" oninput="update()">
+        <input type="text" id="phone" placeholder="Phone Number" oninput="update()">
+        <input type="text" id="email" placeholder="Email Address" oninput="update()">
+        <input type="text" id="address" placeholder="Residential Address" oninput="update()">
+        <input type="text" id="driver" placeholder="Drivers License" oninput="update()">
+        <textarea id="summary" rows="3" placeholder="Profile Summary" oninput="update()"></textarea>
+    </div>
+
+    <div id="cv-fields">
+        <div class="section-box">
+            <h4>2. Experience</h4>
+            <div id="work-container"><div class="item-group">
+                <input type="text" class="work-co" placeholder="Company" oninput="update()">
+                <input type="text" class="work-pos" placeholder="Position" oninput="update()">
+                <input type="text" class="work-date" placeholder="Dates" oninput="update()">
+                <textarea class="work-list" rows="2" placeholder="Duties" oninput="update()"></textarea>
+            </div></div>
+            <button class="add-btn" onclick="addItem('work-container')">+ Add Job</button>
+        </div>
+
+        <div class="section-box">
+            <h4>3. Education</h4>
+            <div id="edu-container"><div class="item-group">
+                <input type="text" class="edu-sch" placeholder="School/University" oninput="update()">
+                <input type="text" class="edu-deg" placeholder="Qualification" oninput="update()">
+                <input type="text" class="edu-date" placeholder="Date Completed" oninput="update()">
+            </div></div>
+            <button class="add-btn" onclick="addItem('edu-container')">+ Add Education</button>
+        </div>
+
+        <div class="section-box">
+            <h4>4. References</h4>
+            <div id="ref-container"><div class="item-group">
+                <input type="text" class="ref-name" placeholder="Name" oninput="update()">
+                <input type="text" class="ref-co" placeholder="Company/Relationship" oninput="update()">
+                <input type="text" class="ref-contact" placeholder="Contact Info" oninput="update()">
+            </div></div>
+            <button class="add-btn" onclick="addItem('ref-container')">+ Add Reference</button>
+        </div>
+
+        <div class="section-box">
+            <h4>5. Skills & Languages</h4>
+            <input type="text" id="skills" placeholder="Skills (comma separated)" oninput="update()">
+            <input type="text" id="langs" placeholder="Languages (comma separated)" oninput="update()">
+        </div>
+    </div>
+
+    <div id="letter-fields" style="display:none;">
+        <div class="section-box">
+            <h4>Letter Content</h4>
+            <input type="text" id="rec-name" placeholder="Recipient Name" oninput="update()">
+            <textarea id="letter-body" rows="10" oninput="update()">To the Hiring Manager,&#10;&#10;I am writing to express my interest...</textarea>
+        </div>
+    </div>
+
+    <button onclick="downloadPDF()" style="width:100%; padding:18px; background:var(--blue); color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; font-size: 1.1rem; margin-top: 10px;">DOWNLOAD AS PDF</button>
+</div>
+
+<div id="preview-side"><div id="cv-page"><div id="out"></div></div></div>
+
+<script>
+let photoData = "";
+function previewPhoto() {
+    const file = document.getElementById('photo-input').files[0];
+    const reader = new FileReader();
+    reader.onloadend = () => { photoData = reader.result; update(); }
+    if (file) reader.readAsDataURL(file);
+}
+
+function addItem(containerId) {
+    const container = document.getElementById(containerId);
+    const newItem = container.querySelector('.item-group').cloneNode(true);
+    newItem.querySelectorAll('input, textarea').forEach(el => el.value = "");
+    container.appendChild(newItem);
+    update();
+}
+
+function downloadPDF() {
+    const element = document.getElementById('cv-page');
+    
+    // 1. Momentarily scroll to top so the "screenshot" starts at 0,0
+    window.scrollTo(0, 0);
+
+    const options = {
+        margin: 0,
+        filename: 'Digital_Dynamics_CV.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { 
+            scale: 2, 
+            useCORS: true,
+            letterRendering: true,
+            scrollY: -window.scrollY, // Negates any current scroll position
+            scrollX: 0,
+            windowWidth: document.documentElement.offsetWidth,
+            // This ensures it captures the full height even if it's long
+            height: element.offsetHeight 
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    };
+
+    // 2. Generate the PDF
+    html2pdf().set(options).from(element).toPdf().get('pdf').then(function (pdf) {
+        // This makes sure it doesn't add extra blank pages at the end
+        var totalPages = pdf.internal.getNumberOfPages();
+        for (var i = totalPages; i > 1; i--) {
+            pdf.deletePage(i);
+        }
+    }).save();
+}
+
+function update() {
+    const val = (id) => document.getElementById(id).value;
+    const tpl = val('tpl');
+    document.getElementById('cv-fields').style.display = (tpl === 'letter') ? 'none' : 'block';
+    document.getElementById('letter-fields').style.display = (tpl === 'letter') ? 'block' : 'none';
+
+    const workData = Array.from(document.querySelectorAll('#work-container .item-group')).map(i => ({
+        co: i.querySelector('.work-co').value, pos: i.querySelector('.work-pos').value,
+        date: i.querySelector('.work-date').value, list: i.querySelector('.work-list').value.split('\n').filter(x => x.trim())
+    }));
+    const eduData = Array.from(document.querySelectorAll('#edu-container .item-group')).map(i => ({
+        sch: i.querySelector('.edu-sch').value, deg: i.querySelector('.edu-deg').value, date: i.querySelector('.edu-date').value
+    }));
+    const refData = Array.from(document.querySelectorAll('#ref-container .item-group')).map(i => ({
+        name: i.querySelector('.ref-name').value, co: i.querySelector('.ref-co').value, contact: i.querySelector('.ref-contact').value
+    }));
+
+    const d = {
+        name: val('name') || "NAME SURNAME", 
+        id: val('idnum') || "ID Number", 
+        role: val('role') || "Job Title",
+        phone: val('phone') || "Phone Number", 
+        email: val('email') || "Email Address", 
+        addr: val('address') || "Address",
+        drive: val('driver') || "Driver's License Info",
+        sum: val('summary') || "Summary text...", 
+        skills: val('skills').split(',').map(x => x.trim()).filter(x => x),
+        langs: val('langs').split(',').map(x => x.trim()).filter(x => x),
+        rec: val('rec-name') || "Hiring Manager", body: val('letter-body')
+    };
+
+    const out = document.getElementById('out');
+    if (tpl === 'professional') {
+        const img = photoData ? `<img src="${photoData}" class="prof-photo-circle">` : `<div class="prof-photo-circle"></div>`;
+        out.innerHTML = `
+            <div class="prof-header"><h1>${d.name}</h1><p>${d.role}</p></div>
+            <div class="prof-body">
+                <div class="prof-sidebar">
+                    <div class="prof-photo-wrap">${img}</div>
+                    <div style="margin-top:100px;">
+                        <div class="prof-sidebar-title">Contact</div>
+                        <div style="font-size:11pt; margin-top:10px;">
+                            ID: ${d.id}<br>
+                            Phone: ${d.phone}<br>
+                            Email: ${d.email}<br>
+                            Addr: ${d.addr}<br>
+                            Lic: ${d.drive}
+                        </div>
+                        <div class="prof-sidebar-title">Skills</div>
+                        <ul style="padding-left:18px; font-size:11pt; margin-top:10px;">${d.skills.map(s => `<li>${s}</li>`).join('')}</ul>
+                        <div class="prof-sidebar-title">Languages</div>
+                        <ul style="padding-left:18px; font-size:11pt; margin-top:10px;">${d.langs.map(l => `<li>${l}</li>`).join('')}</ul>
+                        <div class="prof-sidebar-title">References</div>
+                        ${refData.map(r => `<div style="margin-top:10px; font-size:10.5pt;"><strong>${r.name}</strong><br>${r.co}<br>${r.contact}</div>`).join('')}
+                    </div>
+                </div>
+                <div class="prof-main">
+                    <div class="prof-section-wrap"><div class="prof-icon-circle">i</div><div style="flex:1;"><h2>Profile</h2><p>${d.sum}</p></div></div>
+                    <div class="prof-section-wrap"><div class="prof-icon-circle">W</div><div style="flex:1;"><h2>Experience</h2>
+                        ${workData.map(w => `<div class="prof-entry"><div class="prof-entry-top"><span>${w.co}</span><span>${w.date}</span></div><div><strong>${w.pos}</strong></div><ul>${w.list.map(l => `<li>${l}</li>`).join('')}</ul></div>`).join('')}
+                    </div></div>
+                    <div class="prof-section-wrap"><div class="prof-icon-circle">E</div><div style="flex:1;"><h2>Education</h2>
+                        ${eduData.map(e => `<div class="prof-entry"><div class="prof-entry-top"><span>${e.sch}</span><span>${e.date}</span></div><div><strong>${e.deg}</strong></div></div>`).join('')}
+                    </div></div>
+                </div>
+            </div>`;
+    } else if (tpl === 'standard') {
+        const img = photoData ? `<img src="${photoData}" style="width:160px; height:160px; object-fit:cover; margin-right:20px;">` : '';
+        out.innerHTML = `
+            <div class="tpl-standard">
+                <div class="header-flex">
+                    ${img}
+                    <div>
+                        <div class="header-name">${d.name}</div>
+                        <div style="font-size:16pt; color:black; font-weight:bold; margin-bottom:5px;">${d.role}</div>
+                        <div class="contact-block">
+                            ID: ${d.id}<br>
+                            Phone: ${d.phone}<br>
+                            Email: ${d.email}<br>
+                            Address: ${d.addr}<br>
+                            License: ${d.drive}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grey-bar">Profile Summary</div>
+                <div style="line-height:1.6; text-align:justify; margin-bottom:20px;">${d.sum}</div>
+
+                <div class="grey-bar">Experience</div>
+                ${workData.map(w => `<div class="entry-row"><span>${w.co} | ${w.pos}</span><span>${w.date}</span></div><ul>${w.list.map(l => `<li>${l}</li>`).join('')}</ul>`).join('')}
+                
+                <div class="grey-bar">Education</div>
+                ${eduData.map(e => `<div class="entry-row"><span>${e.sch} | ${e.deg}</span><span>${e.date}</span></div>`).join('')}
+                
+                <div class="grey-bar">Skills</div>
+                <div class="grid-box">${d.skills.map(s => `<div>• ${s}</div>`).join('')}</div>
+                
+                <div class="grey-bar">Languages</div>
+                <div class="grid-box">${d.langs.map(l => `<div>• ${l}</div>`).join('')}</div>
+                
+                <div class="grey-bar">References</div>
+                ${refData.map(r => `<div class="entry-row"><span>${r.name} | ${r.co}</span><span>${r.contact}</span></div>`).join('')}
+            </div>`;
+    } else {
+        out.innerHTML = `
+            <div class="tpl-letter">
+                <div class="letter-header"><strong>${d.name}</strong><br>${d.phone}<br>${d.email}<br><br>${new Date().toLocaleDateString('en-GB')}</div>
+                <p>To: ${d.rec}</p>
+                <div class="letter-body">${d.body}</div>
+                <div>Sincerely,<br><strong>${d.name}</strong></div>
+            </div>`;
+    }
+}
+</script>
+</body>
+</html>
